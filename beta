@@ -40,6 +40,8 @@ local Config = {
     BarPos = false,
     MainPos = false,
     MainOpen = true,
+    Theme = "Neon",
+    BarSize = 2,
 }
 
 pcall(function()
@@ -72,6 +74,25 @@ local theme = {
     Off = Color3.fromRGB(55, 60, 80),
 }
 
+local themes = {
+    Neon = {Color3.fromRGB(0, 225, 255), Color3.fromRGB(165, 80, 255)},
+    Crimson = {Color3.fromRGB(255, 45, 80), Color3.fromRGB(255, 130, 30)},
+    Gold = {Color3.fromRGB(255, 215, 90), Color3.fromRGB(200, 130, 20)},
+    Emerald = {Color3.fromRGB(40, 255, 160), Color3.fromRGB(0, 150, 200)},
+}
+local themeNames = {"Neon", "Crimson", "Gold", "Emerald", "Rainbow"}
+if themes[Config.Theme] then theme.Accent, theme.Accent2 = unpack(themes[Config.Theme]) end
+
+local painters = {}
+local function painter(fn)
+    table.insert(painters, fn)
+    fn()
+end
+local function setColors(a, b)
+    theme.Accent, theme.Accent2 = a, b
+    for _, fn in ipairs(painters) do fn() end
+end
+
 local function new(class, props, parent)
     local o = Instance.new(class)
     for k, v in pairs(props) do o[k] = v end
@@ -93,7 +114,9 @@ local function stroke(o, color, thickness, transparency)
 end
 
 local function gradient(o)
-    return new("UIGradient", {Color = ColorSequence.new(theme.Accent, theme.Accent2)}, o)
+    local g = new("UIGradient", {}, o)
+    painter(function() g.Color = ColorSequence.new(theme.Accent, theme.Accent2) end)
+    return g
 end
 
 local function tween(o, props)
@@ -151,79 +174,163 @@ local gui = new("ScreenGui", {
 
 -- แถบชื่อ พื้นหลังใส กลางจอด้านบน
 local bar = new("TextButton", {
-    Size = UDim2.new(0, 220, 0, 36),
-    AnchorPoint = Vector2.new(0.5, 0),
+    Size = UDim2.new(0, 280, 0, 44), AnchorPoint = Vector2.new(0.5, 0),
     Position = loadPos("BarPos", UDim2.new(0.5, 0, 0, 6)),
-    BackgroundTransparency = 1,
-    Text = "",
-    AutoButtonColor = false,
+    BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
 }, gui)
-corner(bar, 4)
-gradient(stroke(bar, Color3.new(1, 1, 1), 1.5))
+corner(bar, 3)
+local spin = {} -- gradient ที่หมุนตลอดเวลา
+table.insert(spin, gradient(stroke(bar, Color3.new(1, 1, 1), 2)))
+local barScale = new("UIScale", {Scale = ({0.8, 1, 1.25})[Config.BarSize] or 1}, bar)
 local barText = new("TextLabel", {
-    Size = UDim2.new(1, 0, 1, 0),
-    BackgroundTransparency = 1,
-    Text = "JETHUB- PSM",
-    Font = Enum.Font.GothamBlack,
-    TextSize = 18,
-    TextColor3 = Color3.new(1, 1, 1),
-    TextStrokeTransparency = 0.4,
+    Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "JETHUB- PSM",
+    Font = Enum.Font.GothamBlack, TextSize = 24, TextColor3 = Color3.new(1, 1, 1),
 }, bar)
-local barGrad = gradient(barText)
+table.insert(spin, gradient(barText))
+local textGlow = new("UIStroke", {Thickness = 2.5, Transparency = 0.6}, barText)
+painter(function() textGlow.Color = theme.Accent2 end)
+for _, x in ipairs({0, 1}) do -- หัวเพชรสองข้าง
+    local d = new("Frame", {
+        Size = UDim2.new(0, 10, 0, 10), AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(x, 0, 0.5, 0), Rotation = 45, BorderSizePixel = 0,
+    }, bar)
+    painter(function() d.BackgroundColor3 = theme.Accent end)
+end
 
 local main = new("Frame", {
-    Size = UDim2.new(0, 540, 0, 370),
-    AnchorPoint = Vector2.new(0.5, 0.5),
+    Size = UDim2.new(0, 600, 0, 420), AnchorPoint = Vector2.new(0.5, 0.5),
     Position = loadPos("MainPos", UDim2.new(0.5, 0, 0.55, 0)),
-    BackgroundColor3 = theme.Bg,
-    Visible = Config.MainOpen,
-    Active = true,
+    BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, Active = true,
 }, gui)
 corner(main, 8)
-gradient(stroke(main, Color3.new(1, 1, 1), 1.5, 0.2))
+new("UIGradient", {Rotation = 60, Color = ColorSequence.new(Color3.fromRGB(24, 26, 44), Color3.fromRGB(6, 7, 12))}, main)
+table.insert(spin, gradient(stroke(main, Color3.new(1, 1, 1), 2.5)))
+
+-- แสงเรืองรอบหน้าต่าง
+for i = 1, 3 do
+    local halo = new("Frame", {
+        Size = UDim2.new(1, i * 8, 1, i * 8), Position = UDim2.new(0, -i * 4, 0, -i * 4),
+        BackgroundTransparency = 1,
+    }, main)
+    corner(halo, 8 + i * 4)
+    local st = stroke(halo, Color3.new(1, 1, 1), 4, 0.6 + i * 0.1)
+    table.insert(spin, gradient(st))
+end
+
+-- ละอองสี่เหลี่ยมลอยในพื้นหลัง
+local fx = new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ClipsDescendants = true}, main)
+for _ = 1, 18 do
+    local n = math.random(3, 8)
+    local x = math.random()
+    local dot = new("Frame", {
+        Size = UDim2.new(0, n, 0, n), Position = UDim2.new(x, 0, math.random(), 0),
+        Rotation = 45, BorderSizePixel = 0, BackgroundTransparency = 0.7,
+    }, fx)
+    painter(function() dot.BackgroundColor3 = theme.Accent end)
+    task.spawn(function()
+        while alive and dot.Parent do
+            local t = TweenService:Create(dot, TweenInfo.new(math.random(5, 11), Enum.EasingStyle.Linear), {Position = UDim2.new(x, 0, -0.05, 0)})
+            t:Play()
+            t.Completed:Wait()
+            dot.Position = UDim2.new(x, 0, 1.05, 0)
+            task.wait()
+        end
+    end)
+end
 
 -- ย่อขนาดอัตโนมัติบนจอเล็ก
 local cam = workspace.CurrentCamera
-local scale = new("UIScale", {}, main)
-scale.Scale = math.clamp(math.min(cam.ViewportSize.X / 580, cam.ViewportSize.Y / 440), 0.5, 1)
+local baseScale = math.clamp(math.min(cam.ViewportSize.X / 640, cam.ViewportSize.Y / 500), 0.45, 1)
+local scale = new("UIScale", {Scale = baseScale}, main)
 
-local header = new("Frame", {Size = UDim2.new(1, 0, 0, 40), BackgroundTransparency = 1, Active = true}, main)
+local header = new("Frame", {Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Active = true}, main)
+local title = new("TextLabel", {
+    Size = UDim2.new(1, -60, 0, 30), Position = UDim2.new(0, 16, 0, 6), BackgroundTransparency = 1,
+    Text = "JETHUB", Font = Enum.Font.GothamBlack, TextSize = 28,
+    TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Left,
+}, header)
+gradient(title)
 new("TextLabel", {
-    Size = UDim2.new(1, -60, 1, 0), Position = UDim2.new(0, 14, 0, 0), BackgroundTransparency = 1,
-    Text = "JETHUB  |  Pet Swarm", Font = Enum.Font.GothamBold, TextSize = 15,
-    TextColor3 = theme.Text, TextXAlignment = Enum.TextXAlignment.Left,
+    Size = UDim2.new(1, -60, 0, 14), Position = UDim2.new(0, 17, 0, 34), BackgroundTransparency = 1,
+    Text = "PET SWARM  //  PREMIUM PANEL", Font = Enum.Font.GothamBold, TextSize = 10,
+    TextColor3 = theme.Sub, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
 local close = new("TextButton", {
-    Size = UDim2.new(0, 28, 0, 24), Position = UDim2.new(1, -36, 0, 8),
-    BackgroundColor3 = theme.Card, Text = "X", Font = Enum.Font.GothamBold,
-    TextSize = 13, TextColor3 = theme.Sub,
+    Size = UDim2.new(0, 32, 0, 28), Position = UDim2.new(1, -42, 0, 12),
+    BackgroundColor3 = theme.Card, Text = "X", Font = Enum.Font.GothamBlack,
+    TextSize = 14, TextColor3 = theme.Text,
 }, header)
 corner(close, 4)
+gradient(stroke(close, Color3.new(1, 1, 1), 1.5))
 local line = new("Frame", {
-    Size = UDim2.new(1, -20, 0, 2), Position = UDim2.new(0, 10, 0, 40),
+    Size = UDim2.new(1, -24, 0, 2), Position = UDim2.new(0, 12, 0, 54),
     BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0,
 }, main)
 gradient(line)
 
+local status = new("TextLabel", {
+    Size = UDim2.new(1, -24, 0, 24), Position = UDim2.new(0, 12, 1, -28), BackgroundTransparency = 1,
+    Font = Enum.Font.Code, TextSize = 13, Text = "",
+}, main)
+painter(function() status.TextColor3 = theme.Accent end)
+
+-- เปิด/ปิดแบบเด้ง
+local animId = 0
+local function animate(v)
+    animId = animId + 1
+    local id = animId
+    if v then
+        main.Visible = true
+        scale.Scale = baseScale * 0.7
+        TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), {Scale = baseScale}):Play()
+    else
+        tween(scale, {Scale = baseScale * 0.7})
+        task.delay(0.18, function() if id == animId then main.Visible = false end end)
+    end
+end
+
 local function setOpen(v)
-    main.Visible = v
     Config.MainOpen = v
+    animate(v)
     save()
 end
 connect(close.MouseButton1Click, function() setOpen(false) end)
-draggable(bar, bar, "BarPos", function() setOpen(not main.Visible) end)
+draggable(bar, bar, "BarPos", function() setOpen(not Config.MainOpen) end)
 draggable(header, main, "MainPos")
 
+-- ข้อความแจ้งเตือนมุมขวาล่าง
+local toasts = new("Frame", {
+    Size = UDim2.new(0, 260, 0, 200), AnchorPoint = Vector2.new(1, 1),
+    Position = UDim2.new(1, -12, 1, -12), BackgroundTransparency = 1,
+}, gui)
+new("UIListLayout", {Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder}, toasts)
+local toastCount = 0
+local function notify(text)
+    toastCount = toastCount + 1
+    local t = new("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = theme.Bg, Text = text,
+        Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = theme.Text, LayoutOrder = toastCount,
+    }, toasts)
+    corner(t, 3)
+    local st = stroke(t, theme.Accent, 1.5)
+    task.delay(2, function()
+        tween(t, {BackgroundTransparency = 1, TextTransparency = 1})
+        tween(st, {Transparency = 1})
+        task.wait(0.2)
+        t:Destroy()
+    end)
+end
+
 local sidebar = new("Frame", {
-    Size = UDim2.new(0, 128, 1, -54), Position = UDim2.new(0, 8, 0, 48),
-    BackgroundColor3 = theme.Side,
+    Size = UDim2.new(0, 140, 1, -94), Position = UDim2.new(0, 12, 0, 64),
+    BackgroundColor3 = theme.Side, BackgroundTransparency = 0.3,
 }, main)
 corner(sidebar, 6)
 new("UIListLayout", {Padding = UDim.new(0, 5), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, sidebar)
 new("UIPadding", {PaddingTop = UDim.new(0, 6)}, sidebar)
 
 local container = new("Frame", {
-    Size = UDim2.new(1, -152, 1, -54), Position = UDim2.new(0, 144, 0, 48),
+    Size = UDim2.new(1, -172, 1, -94), Position = UDim2.new(0, 162, 0, 64),
     BackgroundTransparency = 1,
 }, main)
 
@@ -237,7 +344,7 @@ local function showTab(name)
     if not tabs[name] then name = "Farm" end
     for k, v in pairs(tabs) do
         v.Visible = (k == name)
-        tween(tabButtons[k], {BackgroundTransparency = k == name and 0 or 1, TextColor3 = k == name and theme.Text or theme.Sub})
+        tween(tabButtons[k], {BackgroundTransparency = k == name and 0.65 or 1, TextColor3 = k == name and theme.Text or theme.Sub})
     end
     Config.Tab = name
 end
@@ -245,7 +352,7 @@ end
 local function createTab(name)
     local f = new("ScrollingFrame", {
         Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
-        Visible = false, ScrollBarThickness = 3, ScrollBarImageColor3 = theme.Accent,
+        Visible = false, ScrollBarThickness = 3, ScrollBarImageColor3 = Color3.new(1, 1, 1),
         CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
     }, container)
     new("UIListLayout", {Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder}, f)
@@ -253,11 +360,12 @@ local function createTab(name)
     tabs[name] = f
 
     local b = new("TextButton", {
-        Size = UDim2.new(1, -12, 0, 36), BackgroundColor3 = theme.Card, BackgroundTransparency = 1,
-        Text = name, Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = theme.Sub,
+        Size = UDim2.new(1, -12, 0, 42), BackgroundColor3 = theme.Accent2, BackgroundTransparency = 1,
+        Text = "◆  " .. name, Font = Enum.Font.GothamBlack, TextSize = 13, TextColor3 = theme.Sub,
         LayoutOrder = nextOrder(),
     }, sidebar)
     corner(b, 4)
+    painter(function() b.BackgroundColor3 = theme.Accent2 end)
     connect(b.MouseButton1Click, function() showTab(name); save() end)
     tabButtons[name] = b
     return f
@@ -275,6 +383,11 @@ local setTab = createTab("Setting")
 local function card(parent, height)
     local c = new("Frame", {Size = UDim2.new(1, 0, 0, height), BackgroundColor3 = theme.Card, LayoutOrder = nextOrder()}, parent)
     corner(c, 5)
+    c.BackgroundTransparency = 0.15
+    local st = stroke(c, theme.Accent, 1, 0.75)
+    painter(function() st.Color = theme.Accent end)
+    connect(c.MouseEnter, function() tween(st, {Transparency = 0}) end)
+    connect(c.MouseLeave, function() tween(st, {Transparency = 0.75}) end)
     return c
 end
 
@@ -284,7 +397,8 @@ local function button(text, parent, callback)
         Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = theme.Text, LayoutOrder = nextOrder(),
     }, parent)
     corner(b, 5)
-    stroke(b, theme.Accent, 1, 0.65)
+    local st = stroke(b, theme.Accent, 1, 0.4)
+    painter(function() st.Color = theme.Accent end)
     connect(b.MouseButton1Click, function()
         b.BackgroundColor3 = theme.Off
         tween(b, {BackgroundColor3 = theme.Card})
@@ -327,6 +441,11 @@ local function makeToggle(text, parent, key, callback)
     corner(knob, 2)
 
     local state, run = false, 0
+    painter(function()
+        glow.Color = theme.Accent
+        track.BackgroundColor3 = state and theme.Accent2 or theme.Off
+        knob.BackgroundColor3 = state and theme.Accent or theme.Sub
+    end)
     local function set(val)
         val = val and true or false
         Config.Toggles[key] = val
@@ -340,7 +459,7 @@ local function makeToggle(text, parent, key, callback)
         task.spawn(callback, val, function() return alive and state and id == run end)
     end
 
-    connect(click.MouseButton1Click, function() set(not state); save() end)
+    connect(click.MouseButton1Click, function() set(not state); save(); notify(text .. (state and "  [ ON ]" or "  [ OFF ]")) end)
     table.insert(toggles, {key = key, set = set})
 end
 
@@ -388,7 +507,7 @@ end)
 local bossCard = card(farmTab, 170)
 new("TextLabel", {
     Size = UDim2.new(1, -20, 0, 24), Position = UDim2.new(0, 12, 0, 2), BackgroundTransparency = 1,
-    Text = "SELECT BOSSES", Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = theme.Accent,
+    Text = "SELECT BOSSES", Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = theme.Text,
     TextXAlignment = Enum.TextXAlignment.Left,
 }, bossCard)
 local grid = new("Frame", {Size = UDim2.new(1, -16, 1, -32), Position = UDim2.new(0, 8, 0, 28), BackgroundTransparency = 1}, bossCard)
@@ -403,7 +522,7 @@ for i, name in ipairs(bossList) do
         b.BackgroundColor3 = on and theme.Accent2 or theme.Bg
         b.TextColor3 = on and theme.Text or theme.Sub
     end
-    paint() -- แสดงบอสที่เลือกไว้จากเซฟ
+    painter(paint) -- แสดงบอสที่เลือกไว้จากเซฟ
     connect(b.MouseButton1Click, function()
         Config.SelectedBosses[name] = not Config.SelectedBosses[name]
         paint()
@@ -564,6 +683,29 @@ makeToggle("Extreme FPS Boost", setTab, "FPS", function(v)
     pcall(function() settings().Rendering.QualityLevel = 1 end)
 end)
 
+local themeButton = button("Theme: " .. Config.Theme, setTab, function(b)
+    local i = table.find(themeNames, Config.Theme) or 1
+    Config.Theme = themeNames[i % #themeNames + 1]
+    b.Text = "Theme: " .. Config.Theme
+    if themes[Config.Theme] then setColors(unpack(themes[Config.Theme])) end
+    showTab(Config.Tab)
+    save()
+end)
+
+local sizes = {"Small", "Medium", "Large"}
+button("Bar Size: " .. (sizes[Config.BarSize] or "Medium"), setTab, function(b)
+    Config.BarSize = Config.BarSize % 3 + 1
+    b.Text = "Bar Size: " .. sizes[Config.BarSize]
+    tween(barScale, {Scale = ({0.8, 1, 1.25})[Config.BarSize]})
+    save()
+end)
+
+button("STOP ALL FUNCTIONS", setTab, function()
+    for _, t in ipairs(toggles) do t.set(false) end
+    save()
+    notify("ปิดทุกฟังก์ชันแล้ว")
+end)
+
 local hiddenGuis = {}
 makeToggle("Hide Game UI", setTab, "HideUI", function(v)
     if v then
@@ -608,19 +750,40 @@ end
 
 showTab(Config.Tab)
 
-task.spawn(function()
-    local t = 0
-    while alive do
-        t = (t + 2) % 360
-        barGrad.Rotation = t
-        task.wait(0.03)
+-- แอนิเมชันเส้นขอบ, สีรุ้ง, แถบสถานะ
+local started, frames, last = os.clock(), 0, os.clock()
+local angle, hue = 0, 0
+connect(RunService.RenderStepped, function(dt)
+    frames = frames + 1
+    angle = (angle + dt * 70) % 360
+    for _, g in ipairs(spin) do g.Rotation = angle end
+    if Config.Theme == "Rainbow" then
+        hue = (hue + dt * 0.12) % 1
+        setColors(Color3.fromHSV(hue, 0.8, 1), Color3.fromHSV((hue + 0.2) % 1, 0.8, 1))
+    end
+    local now = os.clock()
+    if now - last >= 1 then
+        local on = 0
+        for _, t in ipairs(toggles) do
+            if Config.Toggles[t.key] then on = on + 1 end
+        end
+        local up = math.floor(now - started)
+        status.Text = string.format("FPS %d   |   TIME %02d:%02d:%02d   |   ACTIVE %d", frames / (now - last), up / 3600, up / 60 % 60, up % 60, on)
+        frames, last = 0, now
     end
 end)
+
+if Config.MainOpen then animate(true) end
 
 -- เปิดฟังก์ชันที่ค้างไว้กลับมาอัตโนมัติ
 task.spawn(function()
     task.wait(1)
+    local n = 0
     for _, t in ipairs(toggles) do
-        if alive and Config.Toggles[t.key] then t.set(true) end
+        if alive and Config.Toggles[t.key] then
+            t.set(true)
+            n = n + 1
+        end
     end
+    if alive then notify("โหลดเซฟแล้ว เปิดคืน " .. n .. " ฟังก์ชัน") end
 end)
