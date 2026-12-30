@@ -64,23 +64,25 @@ end
 -- THEME / HELPERS
 ------------------------------------------------
 local theme = {
-    Bg = Color3.fromRGB(13, 15, 22),
-    Side = Color3.fromRGB(18, 21, 31),
-    Card = Color3.fromRGB(25, 29, 42),
-    Accent = Color3.fromRGB(0, 210, 255),
-    Accent2 = Color3.fromRGB(150, 90, 255),
-    Text = Color3.fromRGB(240, 244, 255),
-    Sub = Color3.fromRGB(130, 140, 165),
-    Off = Color3.fromRGB(55, 60, 80),
+    Bg = Color3.fromRGB(14, 6, 8),
+    Side = Color3.fromRGB(26, 10, 13),
+    Card = Color3.fromRGB(34, 15, 19),
+    Accent = Color3.fromRGB(255, 55, 65),
+    Accent2 = Color3.fromRGB(185, 0, 30),
+    Text = Color3.fromRGB(255, 244, 244),
+    Sub = Color3.fromRGB(185, 140, 145),
+    Off = Color3.fromRGB(70, 36, 42),
 }
 
 local themes = {
+    Red = {Color3.fromRGB(255, 55, 65), Color3.fromRGB(185, 0, 30)},
     Neon = {Color3.fromRGB(0, 225, 255), Color3.fromRGB(165, 80, 255)},
     Crimson = {Color3.fromRGB(255, 45, 80), Color3.fromRGB(255, 130, 30)},
     Gold = {Color3.fromRGB(255, 215, 90), Color3.fromRGB(200, 130, 20)},
     Emerald = {Color3.fromRGB(40, 255, 160), Color3.fromRGB(0, 150, 200)},
 }
-local themeNames = {"Neon", "Crimson", "Gold", "Emerald", "Rainbow"}
+local themeNames = {"Red", "Neon", "Crimson", "Gold", "Emerald", "Rainbow"}
+if Config.UIVersion ~= 3 then Config.UIVersion, Config.Theme, Config.MainPos = 3, "Red", false end
 if themes[Config.Theme] then theme.Accent, theme.Accent2 = unpack(themes[Config.Theme]) end
 
 local painters = {}
@@ -96,6 +98,14 @@ end
 local function new(class, props, parent)
     local o = Instance.new(class)
     for k, v in pairs(props) do o[k] = v end
+    if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then
+        local f = props.Font
+        local heavy = f == Enum.Font.GothamBlack
+        o.FontFace = Font.new("rbxasset://fonts/families/Kanit.json",
+            heavy and Enum.FontWeight.ExtraBold or (f == Enum.Font.GothamBold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular),
+            heavy and Enum.FontStyle.Italic or Enum.FontStyle.Normal)
+        o.TextSize = (props.TextSize or 13) + 1
+    end
     o.Parent = parent
     return o
 end
@@ -198,12 +208,12 @@ for _, x in ipairs({0, 1}) do -- หัวเพชรสองข้าง
 end
 
 local main = new("Frame", {
-    Size = UDim2.new(0, 600, 0, 420), AnchorPoint = Vector2.new(0.5, 0.5),
+    Size = UDim2.new(0, 600, 0, 450), AnchorPoint = Vector2.new(0.5, 0.5),
     Position = loadPos("MainPos", UDim2.new(0.5, 0, 0.55, 0)),
     BackgroundColor3 = Color3.new(1, 1, 1), Visible = false, Active = true,
 }, gui)
 corner(main, 8)
-new("UIGradient", {Rotation = 60, Color = ColorSequence.new(Color3.fromRGB(24, 26, 44), Color3.fromRGB(6, 7, 12))}, main)
+new("UIGradient", {Rotation = 60, Color = ColorSequence.new(Color3.fromRGB(52, 10, 16), Color3.fromRGB(7, 3, 5))}, main)
 table.insert(spin, gradient(stroke(main, Color3.new(1, 1, 1), 2.5)))
 
 -- แสงเรืองรอบหน้าต่าง
@@ -240,7 +250,7 @@ end
 
 -- ย่อขนาดอัตโนมัติบนจอเล็ก
 local cam = workspace.CurrentCamera
-local baseScale = math.clamp(math.min(cam.ViewportSize.X / 640, cam.ViewportSize.Y / 500), 0.45, 1)
+local baseScale = math.clamp(math.min(cam.ViewportSize.X / 640, cam.ViewportSize.Y / 530), 0.45, 1)
 local scale = new("UIScale", {Scale = baseScale}, main)
 
 local header = new("Frame", {Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, Active = true}, main)
@@ -322,15 +332,14 @@ local function notify(text)
 end
 
 local sidebar = new("Frame", {
-    Size = UDim2.new(0, 140, 1, -94), Position = UDim2.new(0, 12, 0, 64),
+    Size = UDim2.new(1, -24, 0, 40), Position = UDim2.new(0, 12, 0, 64),
     BackgroundColor3 = theme.Side, BackgroundTransparency = 0.3,
 }, main)
 corner(sidebar, 6)
-new("UIListLayout", {Padding = UDim.new(0, 5), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, sidebar)
-new("UIPadding", {PaddingTop = UDim.new(0, 6)}, sidebar)
+new("UIListLayout", {Padding = UDim.new(0, 5), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder}, sidebar)
 
 local container = new("Frame", {
-    Size = UDim2.new(1, -172, 1, -94), Position = UDim2.new(0, 162, 0, 64),
+    Size = UDim2.new(1, -24, 1, -144), Position = UDim2.new(0, 12, 0, 112),
     BackgroundTransparency = 1,
 }, main)
 
@@ -344,7 +353,7 @@ local function showTab(name)
     if not tabs[name] then name = "Farm" end
     for k, v in pairs(tabs) do
         v.Visible = (k == name)
-        tween(tabButtons[k], {BackgroundTransparency = k == name and 0.65 or 1, TextColor3 = k == name and theme.Text or theme.Sub})
+        tween(tabButtons[k], {BackgroundTransparency = k == name and 0.2 or 1, TextColor3 = k == name and theme.Text or theme.Sub})
     end
     Config.Tab = name
 end
@@ -360,8 +369,8 @@ local function createTab(name)
     tabs[name] = f
 
     local b = new("TextButton", {
-        Size = UDim2.new(1, -12, 0, 42), BackgroundColor3 = theme.Accent2, BackgroundTransparency = 1,
-        Text = "◆  " .. name, Font = Enum.Font.GothamBlack, TextSize = 13, TextColor3 = theme.Sub,
+        Size = UDim2.new(0.2, -6, 1, -8), BackgroundColor3 = theme.Accent2, BackgroundTransparency = 1,
+        Text = name, Font = Enum.Font.GothamBlack, TextSize = 13, TextColor3 = theme.Sub,
         LayoutOrder = nextOrder(),
     }, sidebar)
     corner(b, 4)
@@ -380,6 +389,19 @@ local setTab = createTab("Setting")
 ------------------------------------------------
 -- COMPONENTS
 ------------------------------------------------
+-- เอฟเฟกต์คลื่นตอนกด
+local function ripple(b)
+    b.ClipsDescendants = true
+    connect(b.MouseButton1Down, function(x)
+        local r = new("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, x - b.AbsolutePosition.X, 0.5, 0),
+            Size = UDim2.new(0, 0, 0, 0), Rotation = 45, BorderSizePixel = 0,
+            BackgroundColor3 = theme.Accent, BackgroundTransparency = 0.4,
+        }, b)
+        TweenService:Create(r, TweenInfo.new(0.5), {Size = UDim2.new(0, 220, 0, 220), BackgroundTransparency = 1}):Play()
+        task.delay(0.5, function() r:Destroy() end)
+    end)
+end
 local function card(parent, height)
     local c = new("Frame", {Size = UDim2.new(1, 0, 0, height), BackgroundColor3 = theme.Card, LayoutOrder = nextOrder()}, parent)
     corner(c, 5)
@@ -397,6 +419,7 @@ local function button(text, parent, callback)
         Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = theme.Text, LayoutOrder = nextOrder(),
     }, parent)
     corner(b, 5)
+    ripple(b)
     local st = stroke(b, theme.Accent, 1, 0.4)
     painter(function() st.Color = theme.Accent end)
     connect(b.MouseButton1Click, function()
@@ -425,10 +448,29 @@ end
 
 local toggles = {}
 
+for _, b in pairs(tabButtons) do ripple(b) end
+
+-- แสงกวาดผ่าน
+local function shine(parent)
+    local f = new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0}, parent)
+    local g = new("UIGradient", {
+        Rotation = 20, Offset = Vector2.new(-1, 0),
+        Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 1),
+            NumberSequenceKeypoint.new(0.5, 0.75), NumberSequenceKeypoint.new(0.55, 1),
+            NumberSequenceKeypoint.new(1, 1),
+        }),
+    }, f)
+    TweenService:Create(g, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, false, 1.6), {Offset = Vector2.new(1, 0)}):Play()
+end
+shine(header)
+shine(bar)
+
 -- สวิตช์สี่เหลี่ยม: callback(on, running) โดย running() เป็น false เมื่อปิดสวิตช์
 local function makeToggle(text, parent, key, callback)
     local row = card(parent, 40)
     local click = new("TextButton", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = ""}, row)
+    ripple(click)
     new("TextLabel", {
         Size = UDim2.new(1, -76, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1,
         Text = text, Font = Enum.Font.Gotham, TextSize = 13, TextColor3 = theme.Text,
@@ -705,6 +747,84 @@ button("STOP ALL FUNCTIONS", setTab, function()
     save()
     notify("ปิดทุกฟังก์ชันแล้ว")
 end)
+
+-- การ์ดผู้เล่น มุมซ้ายล่าง
+local profile = new("Frame", {
+    Size = UDim2.new(0, 290, 0, 160), AnchorPoint = Vector2.new(0, 1),
+    Position = loadPos("CardPos", UDim2.new(0, 14, 1, -14)),
+    BackgroundColor3 = Color3.new(1, 1, 1), Active = true,
+}, gui)
+corner(profile, 8)
+new("UIScale", {Scale = math.max(baseScale, 0.65)}, profile)
+new("UIGradient", {Rotation = 30, Color = ColorSequence.new(Color3.fromRGB(60, 8, 16), Color3.fromRGB(8, 3, 5))}, profile)
+table.insert(spin, gradient(stroke(profile, Color3.new(1, 1, 1), 2.5)))
+draggable(profile, profile, "CardPos")
+
+local view = new("ViewportFrame", {
+    Size = UDim2.new(0, 120, 1, -8), Position = UDim2.new(0, 4, 0, 4), BackgroundTransparency = 1,
+    Ambient = Color3.fromRGB(190, 150, 150), LightColor = Color3.fromRGB(255, 120, 120),
+    LightDirection = Vector3.new(-1, -1, 1),
+}, profile)
+local world = new("WorldModel", {}, view)
+local viewCam = new("Camera", {FieldOfView = 40}, view)
+view.CurrentCamera = viewCam
+
+local function info(y, h, size, font, color, text)
+    return new("TextLabel", {
+        Size = UDim2.new(1, -136, 0, h), Position = UDim2.new(0, 128, 0, y), BackgroundTransparency = 1,
+        Font = font, TextSize = size, TextColor3 = color, Text = text,
+        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+    }, profile)
+end
+info(10, 26, 19, Enum.Font.GothamBlack, theme.Text, player.DisplayName)
+info(36, 16, 11, Enum.Font.Gotham, theme.Sub, "@" .. player.Name)
+info(64, 16, 10, Enum.Font.GothamBold, theme.Accent, "NOW PLAYING")
+local mapLabel = info(81, 38, 14, Enum.Font.GothamBold, theme.Text, "...")
+mapLabel.TextWrapped = true
+local zoneLabel = info(128, 18, 12, Enum.Font.Gotham, theme.Sub, "")
+
+task.spawn(function()
+    local ok, data = pcall(function()
+        return game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId)
+    end)
+    mapLabel.Text = ok and data.Name or ("Place " .. game.PlaceId)
+end)
+
+-- ท่าฮีโร่: ชูแขนขวา มือซ้ายเท้าเอว กางขา
+local pose = {RightShoulder = 140, LeftShoulder = -40, LeftElbow = 90, RightHip = 9, LeftHip = -9}
+
+local function showAvatar()
+    local char = player.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+    char.Archivable = true
+    local model = char:Clone()
+    if not model then return end
+    for _, o in ipairs(model:GetDescendants()) do
+        if o:IsA("LuaSourceContainer") then o:Destroy()
+        elseif o:IsA("BasePart") then o.Anchored = o.Name == "HumanoidRootPart" end
+    end
+    world:ClearAllChildren()
+    model:PivotTo(CFrame.new())
+    model.Parent = world
+    for _, m in ipairs(model:GetDescendants()) do
+        local angle = m:IsA("Motor6D") and pose[(m.Name:gsub(" ", ""))]
+        if angle then
+            local c = m.C0
+            m.C0 = CFrame.new(c.Position) * CFrame.Angles(0, 0, math.rad(angle)) * (c - c.Position)
+        end
+    end
+end
+
+task.spawn(function() task.wait(1.5); showAvatar() end)
+connect(player.CharacterAdded, function() task.wait(3); if alive then showAvatar() end end)
+
+connect(RunService.RenderStepped, function()
+    local a = math.sin(os.clock() * 0.8) * 0.35
+    viewCam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 10, 0.6, -math.cos(a) * 10), Vector3.new(0, 0.2, 0))
+    zoneLabel.Text = "Zone: " .. tostring(Config.Zone)
+end)
+
+makeToggle("Hide Player Card", setTab, "HideCard", function(v) profile.Visible = not v end)
 
 local hiddenGuis = {}
 makeToggle("Hide Game UI", setTab, "HideUI", function(v)
